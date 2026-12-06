@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Mykhailo Zvir
-"""Celery worker: one task, ``process_document``; Redis as broker and result backend.
+"""Celery worker: ``process_document``, and ``answer_query`` when the API leaves the models to the workers;
+Redis as broker and result backend.
 
 Idempotent by construction (graph writes are MERGEs on natural keys, the document id is a hash of the text),
 so ``acks_late`` plus retries with exponential backoff cannot duplicate anything. The pipeline is built once
@@ -97,3 +98,23 @@ def process_document(self: Any, doc: dict[str, Any]) -> dict[str, Any]:
     if res.router_score is not None:
         M.ROUTER_SCORE.observe(res.router_score)
     return res.as_dict()
+
+
+QUERY_QUEUE = "query"  # the worker listens to it first (-Q query,celery), so a question does not wait behind posts
+app.conf.task_routes = {"entitygraph.answer_query": {"queue": QUERY_QUEUE}}
+
+
+@app.task(name="entitygraph.answer_query")
+def answer_query(question: str, hops: int, lang: str) -> dict[str, Any]:
+    """/query run where the models already are (``ENTITYGRAPH_QUERY_ON=worker``): the API then loads no model at all,
+    which halves the memory of a small deployment. No retries: a person is waiting, and the API answers 503 instead."""
+    from entitygraph.graphrag import answer_question
+
+    p = pipeline()
+    try:
+        return answer_question(p.store, p.linker, p.ner, question, hops=hops, lang=lang)
+    except Exception as e:
+        if _transient(e):
+            global _PIPELINE
+            _PIPELINE = None
+        raise

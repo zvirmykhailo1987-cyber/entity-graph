@@ -24,11 +24,16 @@ D=/data/apps/entity-graph
 rm -rf "$D/app" && mkdir -p "$D/app" && tar -xf /tmp/eg-$SHA.tar -C "$D/app" && rm -f /tmp/eg-$SHA.tar
 [ -f "$D/neo4j.pw" ] || head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$D/neo4j.pw"
 cat > "$D/app/compose.demo.yaml" <<YAML
+# Memory: the server is shared, so every container has a hard ceiling (measured peaks, 2026-12-06: worker 2.8 GB
+# with the models, API about 0.1 GB once it loads none, Neo4j 0.5 GB). A container over its ceiling is the one that
+# is killed and restarted, never a neighbour.
 services:
   api:
     ports: !reset []
     networks: [default, coolify]
-    environment: {ENTITYGRAPH_RATE_PER_S: "1", ENTITYGRAPH_RATE_BURST: "5"}
+    mem_limit: 512m
+    environment: {ENTITYGRAPH_RATE_PER_S: "1", ENTITYGRAPH_RATE_BURST: "5", ENTITYGRAPH_QUERY_ON: worker,
+                  ENTITYGRAPH_TRUST_PROXY: "1"}
     labels:
       traefik.enable: "true"
       traefik.docker.network: coolify
@@ -39,12 +44,20 @@ services:
       traefik.http.middlewares.eg-hdr.headers.customresponseheaders.X-Robots-Tag: noindex, nofollow
       traefik.http.routers.eg.middlewares: eg-hdr
       traefik.http.services.eg.loadbalancer.server.port: "8000"
-  neo4j: {ports: !reset []}
-  worker: {ports: !reset []}
+  neo4j:
+    ports: !reset []
+    mem_limit: 768m
+    environment: {NEO4J_server_memory_heap_max__size: 256m, NEO4J_server_memory_pagecache_size: 128m}
+  redis: {mem_limit: 128m}
+  models: {mem_limit: 1g}
+  worker:
+    ports: !reset []
+    mem_limit: 3g
+    environment: {ENTITYGRAPH_QUERY_ON: worker}
 networks: {coolify: {external: true}}
 YAML
 cd "$D/app"
 NEO4J_PASSWORD=$(cat "$D/neo4j.pw") ENTITYGRAPH_LLM_ENABLED=0 \
-  docker compose -p entity-graph-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
+  ENTITYGRAPH_QUERY_ON=worker docker compose -p entity-graph-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
 echo "deployed entity-graph:$SHA"
 REMOTE

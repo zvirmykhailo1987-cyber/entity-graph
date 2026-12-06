@@ -99,3 +99,10 @@ def _ngrams(text: str, n: int = 4) -> list[str]:
     words = [w.strip("?.,!:;«»\"'()") for w in text.split()]
     words = [w for w in words if w]
     return [" ".join(words[i : i + k]) for k in range(1, n + 1) for i in range(len(words) - k + 1)]
+
+
+def answer_question(store: GraphStore, linker: Any, ner: Any, question: str, hops: int = 2, lang: str = "en") -> dict[str, Any]:
+    """The /query answer as plain data: the same in the API process and in a worker (``ENTITYGRAPH_QUERY_ON=worker``)."""
+    names = [m.text for m in ner.predict([question])[0]]
+    ans = ask(store, question, names or None, hops=hops, linker=linker, lang=lang)
+    return {"focus": ans.focus, "answer": ans.text(), "evidence": ans.lines}

@@ -138,6 +138,11 @@ machine, set `ENTITYGRAPH_HF_CACHE=/path/to/huggingface`. The language model is 
 the cheap path and say so. To turn it on: `ENTITYGRAPH_LLM_ENABLED=1 docker compose --profile llm up`, which also starts Ollama
 with `qwen2.5:1.5b`.
 
+On a small server set `ENTITYGRAPH_QUERY_ON=worker`: `/query` then runs as a Celery task on the worker (which has the models loaded
+anyway, and listens to the `query` queue before the queue of posts), so the API process loads no model. Behind a reverse proxy set
+`ENTITYGRAPH_TRUST_PROXY=1`, so that each visitor gets their own rate-limit bucket; the address is then the last `X-Forwarded-For`
+entry, the one the proxy wrote. `deploy/deploy_demo.sh` does both and gives every container a hard memory ceiling.
+
 ```bash
 curl -s localhost:8000/documents -H 'content-type: application/json' \
   -d '{"text": "ЄБРР виділяє кредит Укренерго на ремонт мереж у Львові.", "source": "demo"}'   # lang is detected
@@ -211,7 +216,7 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
   so a retry changes nothing. Prometheus counters and histograms on the API and the worker. Model calls go through a token bucket and
   a semaphore, with retries and backoff.
 * **Failure handling.** `/healthz` is liveness; `/readyz` is Redis, Neo4j and the query models, and the compose healthcheck waits
-  on it, so `docker compose up --wait` returns when a query is fast. The API loads its models in the background at start. Redis or
+  on it, so `docker compose up --wait` returns when a query is fast. The API loads its models in the background at start (none with `ENTITYGRAPH_QUERY_ON=worker`). Redis or
   Neo4j down gives 503 with `Retry-After`. Inside a task, a dependency that is down (Neo4j, Redis, a timeout) is retried with backoff
   and the connections are rebuilt; any other error fails the post for good and is counted by type. A worker killed mid-post loses
   nothing: the task is acknowledged only when done, and Redis hands it out again after `ENTITYGRAPH_VISIBILITY_TIMEOUT` (900 s by
@@ -220,12 +225,14 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
 
 ## Tested
 
-* 81 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
+* 88 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
   cassettes, replay-only, write-once cassettes), linking, resolution and its metrics, the graph twice over (idempotent), GraphRAG
   citations and answers in five languages, the three ways to combine the model, language detection, input cleaning (blank and control
   characters, NFC, prompt-injection text kept as text), readiness, 503 with `Retry-After` when Redis or Neo4j is down, which worker
-  errors are retried, the API with a fake Redis (idempotency, broker down, rate limit). Ruff clean.
-* **21 injected bugs, 21 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
+  errors are retried, the API with a fake Redis (idempotency, broker down, rate limit), `/query` on the worker (503 when the workers
+are busy, the broker is down or the graph fails there; no model in the API), the rate limit behind a proxy (a forged
+`X-Forwarded-For` entry is ignored). Ruff clean.
+* **24 injected bugs, 24 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
   that test fails.
 * **On this machine, 2026-12-04:** on empty Redis and Neo4j volumes, `docker compose up --wait` brought every service up healthy
   and `scripts/e2e_check.py` passed (`E2E OK`) in 9 minutes on a CPU shared with other projects: the post queued, processed by the
@@ -252,6 +259,11 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
   `Exception` handler in Starlette answers and then raises again; the handlers are now per exception class, and the test runs with
   server exceptions raised), and the simulator itself ignored 429 on status polls. A worker kill that lands after the post is already
   finished proves nothing; the scenario now refuses to count it and retries with a longer post.
+* **The same seven scenarios in the small-server configuration** (`ENTITYGRAPH_QUERY_ON=worker`, hard memory ceilings, Neo4j heap
+  256 MB; [`evals/results/simulation-small-server.json`](evals/results/simulation-small-server.json)) all passed with no container
+  killed for memory. Peak resident memory: worker 2856 MB (ceiling 3072), API 139 MB (512), Neo4j 529 MB (768), Redis 12 MB (128),
+  about 3.5 GB in all, against about 5.9 GB with the models in the API as well. Throughput in that run (9.3 posts a minute) is not
+  comparable with the table above: another project's local language model was using about four CPU cores at the time.
 * **The synthetic data is reproducible byte for byte** from its seeds; CI checks it.
 * **CI never calls a model** (`ENTITYGRAPH_REPLAY_ONLY=1`). It checks the frozen first held-out run against `FIRST_RUN.sha256`,
   recomputes the held-out results and the merge study on `holdout2` from cassettes and both must match the committed files, runs the

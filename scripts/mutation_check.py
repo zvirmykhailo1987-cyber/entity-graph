@@ -68,6 +68,15 @@ MUTANTS = [
      "two runs at once would overwrite each other's recorded answers and break the replay"),
     ("graphrag.py", "if not self.focus:", "if False:", "tests/test_graph_pipeline.py::test_graphrag_cites_the_source_sentence",
      "an unknown entity would get an empty answer instead of saying so"),
+    ("api.py", 'last = fwd.rsplit(",", 1)[-1].strip()', 'last = fwd.split(",", 1)[0].strip()',
+     "tests/test_hardening.py::test_behind_a_proxy_each_visitor_has_a_bucket_of_their_own",
+     "a visitor could pick their own rate-limit bucket by forging X-Forwarded-For"),
+    ("api.py", '    if QUERY_ON == "worker":\n        return {"question"', '    if False:\n        return {"question"',
+     "tests/test_hardening.py::test_query_on_worker_sends_the_question_and_returns_the_answer",
+     "a small deployment would load the models into the API as well"),
+    ("api.py", "    except CeleryTimeout as e:", "    except ZeroDivisionError as e:",
+     "tests/test_hardening.py::test_query_on_worker_answers_503_when_it_cannot",
+     "a busy worker would be reported as a broken backing service"),
 ]
 
 

@@ -1,0 +1,162 @@
+{
+  "run": "9d84fa",
+  "started": "2026-12-06T22:07:28",
+  "scenarios": {
+    "race": {
+      "ok": true,
+      "requests": 20,
+      "queued": 1,
+      "already_received": 19,
+      "distinct_ids": 1,
+      "seconds": 2.2
+    },
+    "burst": {
+      "ok": true,
+      "requests": 40,
+      "accepted": 22,
+      "refused_429": 18,
+      "seconds": 8.5
+    },
+    "throughput": {
+      "ok": true,
+      "docs": 30,
+      "succeeded": 30,
+      "failed": 0,
+      "queue_seconds": 4.5,
+      "wall_seconds": 193.7,
+      "docs_per_minute": 9.3,
+      "seconds_until_done_p50": 105.5,
+      "seconds_until_done_max": 188.8,
+      "paths": {
+        "cheap": 14,
+        "cheap_model_off": 16
+      },
+      "seconds": 278.9
+    },
+    "languages": {
+      "ok": true,
+      "ebrd_funds_lviv_found_in": "5 of 5",
+      "per_language": {
+        "uk": {
+          "detected": "uk",
+          "state": "SUCCESS",
+          "ebrd_funds_lviv": true,
+          "answer_lang": "uk",
+          "answer_in_language": true,
+          "answer_first_line": "Європейський банк реконструкції та розвитку фінансує Львів [джерело lang9d84fa-99f7da0a2447888b: «EBOR finansuje naprawę sieci we Lwowie.»]"
+        },
+        "ru": {
+          "detected": "ru",
+          "state": "SUCCESS",
+          "ebrd_funds_lviv": true,
+          "answer_lang": "ru",
+          "answer_in_language": true,
+          "answer_first_line": "Европейский банк реконструкции и развития финансирует Львов [источник lang9d84fa-99f7da0a2447888b: «EBOR finansuje naprawę sieci we Lwowie.»]"
+        },
+        "en": {
+          "detected": "en",
+          "state": "SUCCESS",
+          "ebrd_funds_lviv": true,
+          "answer_lang": "en",
+          "answer_in_language": true,
+          "answer_first_line": "European Bank for Reconstruction and Development funds Lviv [source lang9d84fa-99f7da0a2447888b: «EBOR finansuje naprawę sieci we Lwowie.»]"
+        },
+        "it": {
+          "detected": "it",
+          "state": "SUCCESS",
+          "ebrd_funds_lviv": true,
+          "answer_lang": "it",
+          "answer_in_language": true,
+          "answer_first_line": "Banca Europea per la Ricostruzione e lo Sviluppo finanzia Leopoli [fonte lang9d84fa-99f7da0a2447888b: «EBOR finansuje naprawę sieci we Lwowie.»]"
+        },
+        "pl": {
+          "detected": "pl",
+          "state": "SUCCESS",
+          "ebrd_funds_lviv": true,
+          "answer_lang": "pl",
+          "answer_in_language": true,
+          "answer_first_line": "Europejski Bank Odbudowy i Rozwoju finansuje Lwów [źródło lang9d84fa-99f7da0a2447888b: «EBOR finansuje naprawę sieci we Lwowie.»]"
+        }
+      },
+      "seconds": 47.5
+    },
+    "neo4j_down": {
+      "ok": true,
+      "readyz_while_down": 503,
+      "query_while_down": 503,
+      "posts_accepted_while_down": [
+        202,
+        202,
+        202
+      ],
+      "states_after_15s_down": [
+        "RETRY",
+        "STARTED",
+        "RETRY"
+      ],
+      "states_after_restart": [
+        "SUCCESS",
+        "SUCCESS",
+        "SUCCESS"
+      ],
+      "seconds_to_finish_after_restart": [
+        32.3,
+        38.1,
+        49.3
+      ],
+      "ready_again": true,
+      "seconds": 88.5
+    },
+    "redis_down": {
+      "ok": true,
+      "ingest_while_down": 503,
+      "healthz_while_down": {
+        "ok": false,
+        "redis": "down: ConnectionError"
+      },
+      "healthy_again": true,
+      "post_after_restart": 202,
+      "processed_after_restart": [
+        "SUCCESS"
+      ],
+      "seconds": 29.6
+    },
+    "worker_kill": {
+      "ok": true,
+      "state_at_kill": "STARTED",
+      "state_right_after_kill": "STARTED",
+      "final": "SUCCESS",
+      "seconds_after_kill": 322.5,
+      "visibility_timeout_s": 150.0,
+      "attempts": [
+        {
+          "chars": 642,
+          "finished_before_kill": false
+        }
+      ],
+      "seconds": 330.3
+    }
+  },
+  "all_ok": true,
+  "note": "one worker process (concurrency 1) on a CPU shared with other projects; the model switched off",
+  "configuration": {
+    "ENTITYGRAPH_QUERY_ON": "worker",
+    "mem_limit_mb": {
+      "worker": 3072,
+      "api": 512,
+      "neo4j": 768,
+      "redis": 128
+    },
+    "neo4j_heap_mb": 256,
+    "neo4j_pagecache_mb": 128,
+    "peak_resident_mb": {
+      "worker": 2856,
+      "api": 139,
+      "neo4j": 529,
+      "redis": 12
+    },
+    "oom_kills": 0,
+    "restarts": 0,
+    "note": "same machine as simulation.json, but another project's local LLM was using about 4 CPU cores during this run, so throughput is not comparable"
+  }
+}

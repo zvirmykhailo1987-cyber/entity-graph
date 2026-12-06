@@ -264,3 +264,94 @@ def test_a_cassette_is_written_once_and_the_first_answer_wins(tmp_path):
     assert first == second == {"content": "A"}
     assert json.loads(path.read_text(encoding="utf-8")) == {"content": "A"}
     assert [p.name for p in path.parent.iterdir()] == ["k.json"]  # no temporary file left behind
+
+
+# --- small deployment: the API loads no model, the workers answer /query (ENTITYGRAPH_QUERY_ON=worker) --------------
+
+def test_the_worker_answers_a_query_with_its_own_pipeline(pipe, monkeypatch):
+    import entitygraph.worker as worker
+
+    monkeypatch.setenv("ENTITYGRAPH_LLM_ENABLED", "0")
+    pipe.process(Document(id="d1", lang="uk", text=POST))
+    monkeypatch.setattr(worker, "pipeline", lambda: pipe)
+    out = worker.answer_query.run("Хто пов'язаний з ЄБРР?", 2, "en")
+    assert any(ln["type"] == "FUNDS" and ln["statement"].endswith("Lviv") for ln in out["evidence"])
+    assert "ЄБРР фінансує ремонт мереж у Львові." in out["answer"]
+    json.dumps(out)  # it crosses Redis as JSON
+
+
+def test_query_on_worker_sends_the_question_and_returns_the_answer(client, monkeypatch):
+    import entitygraph.worker as worker
+
+    c, _ = client
+    sent = []
+
+    class Result:
+        def get(self, timeout, propagate):
+            return {"focus": [], "answer": "ok", "evidence": []}
+
+        def forget(self):
+            sent.append("forgot")
+
+    monkeypatch.setattr(api, "QUERY_ON", "worker")
+    monkeypatch.setattr(worker.answer_query, "apply_async", lambda args, expires: sent.append((args, expires)) or Result())
+    monkeypatch.setattr(api, "_query_tools", lambda: pytest.fail("the API must not load the models"))
+    r = c.post("/query", json={"question": "Who is linked to the EBRD?"})
+    assert r.status_code == 200 and r.json()["answer"] == "ok" and r.json()["lang"] == "en"
+    assert sent[0] == (["Who is linked to the EBRD?", 2, "en"], api.QUERY_TIMEOUT_S) and sent[-1] == "forgot"
+
+
+@pytest.mark.parametrize("failure", ["timeout", "worker_error", "broker_down"])
+def test_query_on_worker_answers_503_when_it_cannot(client, monkeypatch, failure):
+    from celery.exceptions import TimeoutError as CeleryTimeout
+    from neo4j.exceptions import ServiceUnavailable
+
+    import entitygraph.worker as worker
+
+    c, _ = client
+
+    class Result:
+        def get(self, timeout, propagate):
+            raise CeleryTimeout() if failure == "timeout" else ServiceUnavailable("graph down")
+
+        def forget(self):
+            pass
+
+    def send(args, expires):
+        if failure == "broker_down":
+            raise ConnectionError("redis gone")
+        return Result()
+
+    monkeypatch.setattr(api, "QUERY_ON", "worker")
+    monkeypatch.setattr(worker.answer_query, "apply_async", send)
+    r = c.post("/query", json={"question": "Хто пов'язаний з ЄБРР?"})
+    assert r.status_code == 503
+    assert ("Retry-After" in r.headers) == (failure != "broker_down")
+    if failure == "timeout":  # busy, not broken: told to come back a little later
+        assert r.json()["detail"] == "the workers are busy, retry later" and r.headers["Retry-After"] == "10"
+
+
+def test_readyz_needs_no_model_when_the_workers_have_them(client, monkeypatch):
+    c, _ = client
+
+    class Store:
+        def ping(self):
+            return None
+
+    monkeypatch.setattr(api, "QUERY_ON", "worker")
+    monkeypatch.setattr(api, "_store", lambda: Store())
+    api.app.state.warm = True  # what the lifespan sets in this mode
+    r = c.get("/readyz")
+    assert r.status_code == 200 and r.json() == {"ok": True, "redis": True, "neo4j": True, "models": True}
+
+
+def test_behind_a_proxy_each_visitor_has_a_bucket_of_their_own(client, monkeypatch):
+    c, _ = client
+    seen = []
+    api.app.state.bucket = lambda keys, args: seen.append(keys[0]) or 1
+    monkeypatch.setattr(api, "TRUST_PROXY", True)
+    c.get("/documents/x", headers={"X-Forwarded-For": "6.6.6.6, 203.0.113.7"})  # the first entry is forged
+    c.get("/documents/x", headers={"X-Forwarded-For": "198.51.100.9"})
+    monkeypatch.setattr(api, "TRUST_PROXY", False)
+    c.get("/documents/x", headers={"X-Forwarded-For": "198.51.100.9"})  # not behind a proxy: the header is ignored
+    assert seen == ["entitygraph:rl:203.0.113.7", "entitygraph:rl:198.51.100.9", "entitygraph:rl:testclient"]

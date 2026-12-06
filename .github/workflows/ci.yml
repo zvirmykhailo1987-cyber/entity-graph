@@ -50,6 +50,7 @@ jobs:
         env:
           ENTITYGRAPH_HF_CACHE: /home/runner/hf   # the models fetched above, mounted instead of downloaded again
           ENTITYGRAPH_VISIBILITY_TIMEOUT: "150"    # so that the killed-worker scenario finishes in minutes
+          ENTITYGRAPH_QUERY_ON: worker             # as on the demo server: /query on the worker, no model in the API
         run: |
           docker compose up -d --build --wait
           python scripts/e2e_check.py

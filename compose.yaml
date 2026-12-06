@@ -14,6 +14,10 @@ x-env: &env
   ENTITYGRAPH_MODE: ${ENTITYGRAPH_MODE:-routed}
   ENTITYGRAPH_MERGE: ${ENTITYGRAPH_MERGE:-fill}
   ENTITYGRAPH_VISIBILITY_TIMEOUT: ${ENTITYGRAPH_VISIBILITY_TIMEOUT:-900}
+  # worker: /query runs on the worker and the API loads no model (~2.5 GB less; what the small demo server uses)
+  ENTITYGRAPH_QUERY_ON: ${ENTITYGRAPH_QUERY_ON:-api}
+  ENTITYGRAPH_TRUST_PROXY: ${ENTITYGRAPH_TRUST_PROXY:-0}
+  MALLOC_ARENA_MAX: "2"   # fewer glibc arenas: the same work in less resident memory for torch and the tokenizers
   HF_HUB_OFFLINE: "1"
   TRANSFORMERS_OFFLINE: "1"
 x-app: &app
@@ -67,7 +71,8 @@ services:
   worker:
     <<: *app
     command: ["celery", "-A", "entitygraph.worker", "worker", "--loglevel=INFO",
-              "--concurrency=${ENTITYGRAPH_WORKER_CONCURRENCY:-1}", "--pool=prefork"]
+              "--concurrency=${ENTITYGRAPH_WORKER_CONCURRENCY:-1}", "--pool=prefork",
+              "-Q", "query,celery"]   # questions first, so that a person does not wait behind a queue of posts
     environment:
       <<: *env
       ENTITYGRAPH_WORKER_METRICS_PORT: "9100"

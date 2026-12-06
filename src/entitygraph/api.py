@@ -11,7 +11,11 @@ GET  /healthz          the process answers (liveness)
 GET  /readyz           Redis and Neo4j answer and the query models are loaded (readiness)
 GET  /metrics          Prometheus
 
-Rate limit: a token bucket per client address, kept in Redis so that several API replicas share it.
+Rate limit: a token bucket per client address, kept in Redis so that several API replicas share it. Behind a reverse
+proxy set ENTITYGRAPH_TRUST_PROXY=1: the address is then the last X-Forwarded-For entry, the one the proxy wrote.
+
+ENTITYGRAPH_QUERY_ON=worker: /query runs as a Celery task on a worker, which has the models loaded anyway, so this
+process loads none (about 2.5 GB less on a small server); the default, api, answers in this process.
 """
 
 from __future__ import annotations
@@ -39,11 +43,16 @@ BURST = int(os.environ.get("ENTITYGRAPH_RATE_BURST", "20"))
 MAX_CHARS = 5000
 MIN_LANG_CONFIDENCE = 0.5
 WARM_UP = os.environ.get("ENTITYGRAPH_WARM_UP", "1") == "1"
+QUERY_ON = os.environ.get("ENTITYGRAPH_QUERY_ON", "api")  # api | worker
+QUERY_TIMEOUT_S = float(os.environ.get("ENTITYGRAPH_QUERY_TIMEOUT", "60"))
+TRUST_PROXY = os.environ.get("ENTITYGRAPH_TRUST_PROXY", "0") == "1"
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> Any:
-    if WARM_UP:  # load the query models in the background, so that /readyz turns true only when a query is fast
+    if QUERY_ON == "worker":
+        app.state.warm = True  # no model in this process: the workers have them
+    elif WARM_UP:  # load the query models in the background, so that /readyz turns true only when a query is fast
         threading.Thread(target=_warm_up, daemon=True).start()
     yield
 
@@ -77,7 +86,7 @@ def _redis() -> Any:
 async def rate_limit(request: Request, call_next: Any) -> Response:
     if request.url.path in ("/healthz", "/readyz", "/metrics"):
         return await call_next(request)
-    client = request.client.host if request.client else "unknown"
+    client = client_address(request)
     try:
         _redis()
         allowed = app.state.bucket(keys=[f"entitygraph:rl:{client}"], args=[RATE, BURST, time.time()])
@@ -87,6 +96,18 @@ async def rate_limit(request: Request, call_next: Any) -> Response:
         M.RATE_LIMITED.inc()
         return JSONResponse({"detail": "rate limit exceeded"}, status_code=429, headers={"Retry-After": "1"})
     return await call_next(request)
+
+
+def client_address(request: Request) -> str:
+    """Who to rate-limit. Behind a trusted proxy the socket peer is the proxy itself, so every visitor would share
+    one bucket; the proxy appends the real peer as the last X-Forwarded-For entry (earlier entries are the client's
+    to forge, so they are ignored)."""
+    if TRUST_PROXY:
+        fwd = request.headers.get("x-forwarded-for", "")
+        last = fwd.rsplit(",", 1)[-1].strip()
+        if last:
+            return last
+    return request.client.host if request.client else "unknown"
 
 
 def clean_text(text: str) -> str:
@@ -199,19 +220,41 @@ def status(doc_id: str) -> dict[str, Any]:
 
 @app.post("/query")
 def query(q: QueryIn) -> dict[str, Any]:
-    from entitygraph.graphrag import ask
-
     lang = q.lang or detect(q.question)[0] or "en"
+    if QUERY_ON == "worker":
+        return {"question": q.question, "lang": lang, **_query_on_worker(q.question, q.hops, lang)}
+    from entitygraph.graphrag import answer_question
+
     try:
         store, linker, ner = _query_tools()
-        names = [m.text for m in ner.predict([q.question])[0]]
-        ans = ask(store, q.question, names or None, hops=q.hops, linker=linker, lang=lang)
+        out = answer_question(store, linker, ner, q.question, hops=q.hops, lang=lang)
     except Exception as e:
         if _is_unavailable(e):
             app.state.__dict__.pop("query_tools", None)  # reconnect on the next call
             raise HTTPException(503, "graph database unavailable, retry later") from e
         raise
-    return {"question": q.question, "lang": lang, "focus": ans.focus, "answer": ans.text(), "evidence": ans.lines}
+    return {"question": q.question, "lang": lang, **out}
+
+
+def _query_on_worker(question: str, hops: int, lang: str) -> dict[str, Any]:
+    from celery.exceptions import TimeoutError as CeleryTimeout
+
+    from entitygraph.worker import answer_query
+
+    try:  # a question nobody picked up within the timeout is dropped, not answered to nobody later
+        res = answer_query.apply_async(args=[question, hops, lang], expires=QUERY_TIMEOUT_S)
+    except Exception as e:
+        raise HTTPException(503, "queue unavailable, retry later") from e
+    try:
+        return res.get(timeout=QUERY_TIMEOUT_S, propagate=True)
+    except CeleryTimeout as e:
+        M.DEPENDENCY_DOWN.labels("query_timeout").inc()
+        raise HTTPException(503, "the workers are busy, retry later", headers={"Retry-After": "10"}) from e
+    except Exception as e:  # the graph or a backing service failed on the worker: the client may retry
+        M.DEPENDENCY_DOWN.labels(type(e).__name__).inc()
+        raise HTTPException(503, "a backing service is unavailable, retry later", headers={"Retry-After": "5"}) from e
+    finally:
+        res.forget()
 
 
 def _is_unavailable(e: Exception) -> bool:
@@ -230,6 +273,15 @@ def _warm_up() -> None:
         except Exception:
             app.state.__dict__.pop("query_tools", None)
             time.sleep(min(2 ** attempt, 10))
+
+
+def _store() -> Any:
+    """A graph connection alone, for /readyz when the models live on the workers."""
+    if not hasattr(app.state, "store"):
+        from entitygraph.graph import Neo4jStore
+
+        app.state.store = Neo4jStore()
+    return app.state.store
 
 
 def _query_tools() -> tuple[Any, Any, Any]:
@@ -264,6 +316,8 @@ def readyz(response: Response) -> dict[str, Any]:
     except Exception as e:
         checks["redis"] = f"down: {type(e).__name__}"
     tools = getattr(app.state, "query_tools", None)
+    if tools is None and QUERY_ON == "worker":
+        tools = (_store(),)
     if tools is None:
         checks["neo4j"] = "not connected yet"
     else:
