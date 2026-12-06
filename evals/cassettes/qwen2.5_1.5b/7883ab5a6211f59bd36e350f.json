@@ -1,0 +1,20 @@
+{
+ "request": {
+  "model": "qwen2.5:1.5b",
+  "prompt_version": "extract-v5",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You extract a knowledge graph from short social-media posts in Ukrainian, Russian, English, Italian or Polish. Return JSON only.\nentities: go through every sentence and list every mention of a Person, Org (organisation, company, agency, mission, power plant), Location (city, country, region, sea, river) or Event (named event, disaster, initiative, conference, tournament). Copy each one character for character as it stands in the post, with the same ending: if the post says \"у Києві\", write \"Києві\", not \"Київ\"; if it says \"w Krakowie\", write \"Krakowie\". Do not translate and do not put a word in its dictionary form.\nrelations: head and tail are the text of an entity exactly as you listed it. Types:\n  LOCATED_IN: Org or Event -> Location where it works or happens\n  AFFILIATED_WITH: Person -> Org they work for or represent\n  INVOLVED_IN: Person or Org -> Event they take part in or report on\n  FUNDS: Org -> Org or Location it lends to, pays for or finances\nOnly relations a sentence of the post states.\nnarrative: none, unless a sentence of the post repeats one of these claims:\n  aid_stolen: claims that humanitarian aid is being stolen or resold\n  grain_blocked: claims that grain exports through the Black Sea or the Danube have stopped\n  grid_collapse: claims that the power grid will collapse this winter\n  nuclear_risk: claims that a radiation leak at a nuclear plant is imminent"
+   },
+   {
+    "role": "user",
+    "content": "EU funds the repair of power lines in Rome. Stay tuned for updates.\n\nA tagger found these candidates (it can be wrong or miss some): \"EU\" Org; \"Rome\" Location"
+   }
+  ]
+ },
+ "content": "{\n  \"entities\": [\n    {\n      \"text\": \"EU\",\n      \"type\": \"Org\"\n    },\n    {\n      \"text\": \"Rome\",\n      \"type\": \"Location\"\n    }\n  ],\n  \"relations\": []\n  ,\n  \"narrative\": \"none\"\n}",
+ "tokens_in": 383,
+ "tokens_out": 63,
+ "ms": 8266.7
+}

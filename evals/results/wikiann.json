@@ -1,0 +1,89 @@
+{
+ "corpus": "WikiANN (unimelb-nlp/wikiann), test split, first N sentences per language",
+ "license_note": "dataset card: license unknown; sentences fetched at run time, not redistributed",
+ "model": "urchade/gliner_multi-v2.1@443d26d654e0",
+ "labels": [
+  "location",
+  "organization",
+  "person"
+ ],
+ "threshold": 0.5,
+ "n_per_language": 200,
+ "languages": {
+  "uk": {
+   "precision": 0.5945,
+   "recall": 0.6337,
+   "f1": 0.6135,
+   "tp": 173,
+   "predicted": 291,
+   "gold": 273,
+   "by_type": {
+    "PER": 0.75,
+    "ORG": 0.4895,
+    "LOC": 0.5878
+   },
+   "sentences": 200,
+   "_seconds": 82.0
+  },
+  "ru": {
+   "precision": 0.3553,
+   "recall": 0.4557,
+   "f1": 0.3993,
+   "tp": 108,
+   "predicted": 304,
+   "gold": 237,
+   "by_type": {
+    "PER": 0.25,
+    "ORG": 0.406,
+    "LOC": 0.5179
+   },
+   "sentences": 200,
+   "_seconds": 81.4
+  },
+  "en": {
+   "precision": 0.6078,
+   "recall": 0.5901,
+   "f1": 0.5988,
+   "tp": 203,
+   "predicted": 334,
+   "gold": 344,
+   "by_type": {
+    "PER": 0.6978,
+    "ORG": 0.4615,
+    "LOC": 0.5473
+   },
+   "sentences": 200,
+   "_seconds": 65.1
+  },
+  "it": {
+   "precision": 0.7109,
+   "recall": 0.7251,
+   "f1": 0.7179,
+   "tp": 182,
+   "predicted": 256,
+   "gold": 251,
+   "by_type": {
+    "PER": 0.8898,
+    "ORG": 0.5175,
+    "LOC": 0.605
+   },
+   "sentences": 200,
+   "_seconds": 62.7
+  },
+  "pl": {
+   "precision": 0.6964,
+   "recall": 0.7226,
+   "f1": 0.7092,
+   "tp": 211,
+   "predicted": 303,
+   "gold": 292,
+   "by_type": {
+    "PER": 0.7719,
+    "ORG": 0.535,
+    "LOC": 0.7715
+   },
+   "sentences": 200,
+   "_seconds": 67.2
+  }
+ }
+}

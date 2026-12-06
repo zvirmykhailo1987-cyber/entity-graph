@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ENTITYGRAPH_REPLAY_ONLY: "1"   # CI never calls a model: every answer comes from evals/cassettes
+      PYTHONUTF8: "1"
+      HF_HOME: /home/runner/hf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.lock && pip install --no-deps -e .
+      - name: Lint
+        run: python -m ruff check .
+      - name: Unit tests (offline embedder and NER stand-ins, fake model server, fake Redis)
+        run: python -m pytest -q
+      - name: Synthetic data must come out byte for byte from its seeds
+        run: |
+          python -m entitygraph.synth --split dev --out data/synth/dev.jsonl --check
+          python -m entitygraph.synth --split holdout --out data/synth/holdout.jsonl --check
+          python -m entitygraph.synth --split holdout2 --out data/synth/holdout2.jsonl --check
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/hf
+          key: hf-${{ hashFiles('scripts/fetch_models.py') }}
+      - name: Free models at pinned revisions
+        run: python scripts/fetch_models.py
+      - name: The frozen first holdout run is the one that was committed
+        run: cd evals/holdout_first_run && sha256sum -c FIRST_RUN.sha256
+      - name: Holdout evals must match the committed results (model answers replayed)
+        run: python -m entitygraph.evals --verify
+      - name: The merge study on the fresh split must match the committed file (model answers replayed)
+        run: |
+          cp evals/results/merge-holdout2.json /tmp/merge-holdout2.json
+          python scripts/merge_study.py --split holdout2 --sample 8
+          diff <(python -c "import json,sys; d=json.load(open('/tmp/merge-holdout2.json')); print(json.dumps(d['systems'], sort_keys=True))")                <(python -c "import json,sys; d=json.load(open('evals/results/merge-holdout2.json')); print(json.dumps(d['systems'], sort_keys=True))")
+      - name: Mutation check (every injected bug must break the test it names)
+        run: python scripts/mutation_check.py
+      - name: Stack end to end (compose, one post through API, Celery and Neo4j)
+        env:
+          ENTITYGRAPH_HF_CACHE: /home/runner/hf   # the models fetched above, mounted instead of downloaded again
+          ENTITYGRAPH_VISIBILITY_TIMEOUT: "150"    # so that the killed-worker scenario finishes in minutes
+        run: |
+          docker compose up -d --build --wait
+          python scripts/e2e_check.py
+          python scripts/simulate.py --docs 15 --visibility 150
+          docker compose logs worker | tail -50
+          docker compose down -v

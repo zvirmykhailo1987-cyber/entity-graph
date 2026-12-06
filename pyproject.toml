@@ -1,0 +1,33 @@
+[project]
+name = "entity-graph"
+version = "0.2.0"
+description = "Multilingual text -> entities and relations -> resolution and linking -> Neo4j, with a router in front of the heavy model"
+license = {text = "MIT"}
+requires-python = ">=3.12"
+dependencies = [
+  "torch>=2.4", "transformers>=4.44,<5", "gliner>=0.2.13", "numpy", "pydantic>=2", "httpx",
+  "fastapi", "uvicorn", "celery>=5.4", "redis>=5", "neo4j>=5", "prometheus-client",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["models: needs the downloaded e5 and GLiNER weights", "services: needs Redis and Neo4j running"]

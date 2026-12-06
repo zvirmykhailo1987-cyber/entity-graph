@@ -1,0 +1,151 @@
+{
+ "run": "914bea",
+ "started": "2026-12-06T11:06:32",
+ "scenarios": {
+  "race": {
+   "ok": true,
+   "requests": 20,
+   "queued": 1,
+   "already_received": 19,
+   "distinct_ids": 1,
+   "seconds": 2.3
+  },
+  "burst": {
+   "ok": true,
+   "requests": 40,
+   "accepted": 21,
+   "refused_429": 19,
+   "seconds": 8.3
+  },
+  "throughput": {
+   "ok": true,
+   "docs": 30,
+   "succeeded": 30,
+   "failed": 0,
+   "queue_seconds": 5.3,
+   "wall_seconds": 16.2,
+   "docs_per_minute": 110.8,
+   "seconds_until_done_p50": 6.8,
+   "seconds_until_done_max": 10.4,
+   "paths": {
+    "cheap": 14,
+    "cheap_model_off": 16
+   },
+   "seconds": 52.8
+  },
+  "languages": {
+   "ok": true,
+   "ebrd_funds_lviv_found_in": "5 of 5",
+   "per_language": {
+    "uk": {
+     "detected": "uk",
+     "state": "SUCCESS",
+     "ebrd_funds_lviv": true,
+     "answer_lang": "uk",
+     "answer_in_language": true,
+     "answer_first_line": "Європейський банк реконструкції та розвитку фінансує Львів [джерело lang914bea-940c624a35d00ba9: «EBOR finansuje naprawę sieci we Lwowie.»]"
+    },
+    "ru": {
+     "detected": "ru",
+     "state": "SUCCESS",
+     "ebrd_funds_lviv": true,
+     "answer_lang": "ru",
+     "answer_in_language": true,
+     "answer_first_line": "Европейский банк реконструкции и развития финансирует Львов [источник lang914bea-940c624a35d00ba9: «EBOR finansuje naprawę sieci we Lwowie.»]"
+    },
+    "en": {
+     "detected": "en",
+     "state": "SUCCESS",
+     "ebrd_funds_lviv": true,
+     "answer_lang": "en",
+     "answer_in_language": true,
+     "answer_first_line": "European Bank for Reconstruction and Development funds Lviv [source lang914bea-940c624a35d00ba9: «EBOR finansuje naprawę sieci we Lwowie.»]"
+    },
+    "it": {
+     "detected": "it",
+     "state": "SUCCESS",
+     "ebrd_funds_lviv": true,
+     "answer_lang": "it",
+     "answer_in_language": true,
+     "answer_first_line": "Banca Europea per la Ricostruzione e lo Sviluppo finanzia Leopoli [fonte lang914bea-940c624a35d00ba9: «EBOR finansuje naprawę sieci we Lwowie.»]"
+    },
+    "pl": {
+     "detected": "pl",
+     "state": "SUCCESS",
+     "ebrd_funds_lviv": true,
+     "answer_lang": "pl",
+     "answer_in_language": true,
+     "answer_first_line": "Europejski Bank Odbudowy i Rozwoju finansuje Lwów [źródło lang914bea-940c624a35d00ba9: «EBOR finansuje naprawę sieci we Lwowie.»]"
+    }
+   },
+   "seconds": 4.3
+  },
+  "neo4j_down": {
+   "ok": true,
+   "readyz_while_down": 503,
+   "query_while_down": 503,
+   "posts_accepted_while_down": [
+    202,
+    202,
+    202
+   ],
+   "states_after_15s_down": [
+    "STARTED",
+    "PENDING",
+    "PENDING"
+   ],
+   "states_after_restart": [
+    "SUCCESS",
+    "SUCCESS",
+    "SUCCESS"
+   ],
+   "seconds_to_finish_after_restart": [
+    13.1,
+    13.1,
+    22.2
+   ],
+   "ready_again": true,
+   "seconds": 54.0
+  },
+  "redis_down": {
+   "ok": true,
+   "ingest_while_down": 503,
+   "healthz_while_down": {
+    "ok": false,
+    "redis": "down: ConnectionError"
+   },
+   "healthy_again": true,
+   "post_after_restart": 202,
+   "processed_after_restart": [
+    "SUCCESS"
+   ],
+   "seconds": 23.2
+  },
+  "worker_kill": {
+   "ok": true,
+   "state_at_kill": "STARTED",
+   "state_right_after_kill": "STARTED",
+   "final": "SUCCESS",
+   "seconds_after_kill": 226.5,
+   "visibility_timeout_s": 150.0,
+   "attempts": [
+    {
+     "chars": 642,
+     "finished_before_kill": false
+    }
+   ],
+   "seconds": 229.9
+  }
+ },
+ "all_ok": true,
+ "note": "one worker process (concurrency 1) on a CPU shared with other projects; the model switched off",
+ "rerun": [
+  {
+   "run": "830c6a",
+   "at": "2026-12-06T11:10:16",
+   "scenarios": [
+    "worker_kill"
+   ]
+  }
+ ]
+}

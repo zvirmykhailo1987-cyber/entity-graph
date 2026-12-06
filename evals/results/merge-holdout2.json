@@ -1,0 +1,80 @@
+{
+ "split": "holdout2",
+ "docs": 40,
+ "per_language": 8,
+ "model": "qwen2.5:1.5b",
+ "model_answers_missing": 0,
+ "skipped_texts_seen_in_another_split": 16,
+ "routed": 22,
+ "systems": {
+  "cheap": {
+   "ner_f1": 0.944,
+   "relation_p": 0.8421,
+   "relation_r": 0.8101,
+   "relation_f1": 0.8258,
+   "narrative": 0.875,
+   "fully_right": 26,
+   "share_to_model": 0.0
+  },
+  "model_every_post_replace": {
+   "ner_f1": 0.897,
+   "relation_p": 0.4318,
+   "relation_r": 0.2405,
+   "relation_f1": 0.3089,
+   "narrative": 0.7,
+   "fully_right": 2,
+   "share_to_model": 1.0
+  },
+  "router_replace": {
+   "ner_f1": 0.9139,
+   "relation_p": 0.7302,
+   "relation_r": 0.5823,
+   "relation_f1": 0.6479,
+   "narrative": 0.75,
+   "fully_right": 18,
+   "share_to_model": 0.55,
+   "routed_wrong_made_right": 1,
+   "routed_right_made_wrong": 9
+  },
+  "model_every_post_union": {
+   "ner_f1": 0.944,
+   "relation_p": 0.6471,
+   "relation_r": 0.8354,
+   "relation_f1": 0.7293,
+   "narrative": 0.875,
+   "fully_right": 13,
+   "share_to_model": 1.0
+  },
+  "router_union": {
+   "ner_f1": 0.944,
+   "relation_p": 0.7097,
+   "relation_r": 0.8354,
+   "relation_f1": 0.7674,
+   "narrative": 0.875,
+   "fully_right": 19,
+   "share_to_model": 0.55,
+   "routed_wrong_made_right": 0,
+   "routed_right_made_wrong": 7
+  },
+  "model_every_post_fill": {
+   "ner_f1": 0.944,
+   "relation_p": 0.7952,
+   "relation_r": 0.8354,
+   "relation_f1": 0.8148,
+   "narrative": 0.875,
+   "fully_right": 25,
+   "share_to_model": 1.0
+  },
+  "router_fill": {
+   "ner_f1": 0.944,
+   "relation_p": 0.8049,
+   "relation_r": 0.8354,
+   "relation_f1": 0.8199,
+   "narrative": 0.875,
+   "fully_right": 26,
+   "share_to_model": 0.55,
+   "routed_wrong_made_right": 0,
+   "routed_right_made_wrong": 0
+  }
+ }
+}

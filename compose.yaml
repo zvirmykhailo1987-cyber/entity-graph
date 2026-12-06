@@ -1,0 +1,89 @@
+# docker compose up            -> redis, neo4j, api (:8000), worker; the heavy model is off (cheap path + cassettes)
+# ENTITYGRAPH_LLM_ENABLED=1 docker compose --profile llm up   -> also a local Ollama with the model below
+# The first start downloads ~1.6 GB of free models into the `hf` volume (service `models`); to reuse a Hugging Face
+# cache already on the host: ENTITYGRAPH_HF_CACHE=/path/to/huggingface docker compose up
+name: entity-graph
+x-env: &env
+  REDIS_URL: redis://redis:6379/0
+  NEO4J_URI: bolt://neo4j:7687
+  NEO4J_USER: neo4j
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:-entitygraph-local}
+  ENTITYGRAPH_OLLAMA_URL: http://ollama:11434
+  ENTITYGRAPH_LLM_ENABLED: ${ENTITYGRAPH_LLM_ENABLED:-0}
+  ENTITYGRAPH_LLM_MODEL: ${ENTITYGRAPH_LLM_MODEL:-qwen2.5:1.5b}
+  ENTITYGRAPH_MODE: ${ENTITYGRAPH_MODE:-routed}
+  ENTITYGRAPH_MERGE: ${ENTITYGRAPH_MERGE:-fill}
+  ENTITYGRAPH_VISIBILITY_TIMEOUT: ${ENTITYGRAPH_VISIBILITY_TIMEOUT:-900}
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+x-app: &app
+  build: .
+  image: entity-graph:local
+  environment: *env
+  volumes: ["${ENTITYGRAPH_HF_CACHE:-hf}:/hf"]
+  depends_on:
+    redis: {condition: service_healthy}
+    neo4j: {condition: service_healthy}
+    models: {condition: service_completed_successfully}
+  restart: unless-stopped
+
+services:
+  models:
+    build: .
+    image: entity-graph:local
+    command: ["python", "scripts/fetch_models.py"]
+    volumes: ["${ENTITYGRAPH_HF_CACHE:-hf}:/hf"]
+    restart: "no"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis:/data]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20}
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-entitygraph-local}
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    volumes: [neo4j:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 5s
+      retries: 40
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      # ready = Redis and Neo4j answer and the query models are loaded (the first load takes a minute or two)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      start_period: 180s
+      retries: 40
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "entitygraph.worker", "worker", "--loglevel=INFO",
+              "--concurrency=${ENTITYGRAPH_WORKER_CONCURRENCY:-1}", "--pool=prefork"]
+    environment:
+      <<: *env
+      ENTITYGRAPH_WORKER_METRICS_PORT: "9100"
+    ports: ["127.0.0.1:9100:9100"]
+    healthcheck:  # the exporter starts inside the worker process, so an answer means a live worker process
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9100/metrics')"]
+      interval: 10s
+      start_period: 60s
+      retries: 12
+
+  ollama:
+    image: ollama/ollama:0.12.6
+    profiles: [llm]
+    environment:
+      MODEL: ${ENTITYGRAPH_LLM_MODEL:-qwen2.5:1.5b}
+    volumes: [ollama:/root/.ollama]
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 3 && ollama pull \"$$MODEL\" && wait"]
+
+volumes: {redis: {}, neo4j: {}, ollama: {}, hf: {}}

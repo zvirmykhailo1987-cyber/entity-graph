@@ -1,0 +1,573 @@
+{
+ "split": "holdout",
+ "docs": 300,
+ "mentions": 1145,
+ "relations": 528,
+ "embedder": "multilingual-e5-small",
+ "ner": "gliner_multi-v2.1",
+ "llm": "qwen2.5:1.5b",
+ "reference_price_usd_per_million_tokens": {
+  "model": "claude-haiku-5-5",
+  "in": 0.1,
+  "out": 0.5
+ },
+ "thresholds_from": "dev (seed 11, 600 docs)",
+ "systems": {
+  "cheap": {
+   "ner": {
+    "precision": 0.9397,
+    "recall": 0.9127,
+    "f1": 0.926,
+    "tp": 1045,
+    "predicted": 1112,
+    "gold": 1145
+   },
+   "ner_f1_by_language": {
+    "uk": 0.9715,
+    "ru": 0.9337,
+    "en": 0.9075,
+    "it": 0.9271,
+    "pl": 0.8889
+   },
+   "ner_f1_by_type": {
+    "Person": 0.9548,
+    "Org": 0.9234,
+    "Location": 0.9601,
+    "Event": 0.7297
+   },
+   "relations": {
+    "precision": 0.8222,
+    "recall": 0.7708,
+    "f1": 0.7957,
+    "tp": 407,
+    "predicted": 495,
+    "gold": 528
+   },
+   "relations_f1_by_language": {
+    "uk": 0.87,
+    "ru": 0.7957,
+    "en": 0.7583,
+    "it": 0.8235,
+    "pl": 0.7315
+   },
+   "narrative": {
+    "accuracy": 0.8867,
+    "ci95": [
+     0.8458,
+     0.9178
+    ],
+    "recall_on_docs_with_narrative": 0.7333,
+    "false_alarms_on_docs_without": 2,
+    "docs": 300,
+    "docs_with_narrative": 120
+   },
+   "docs_fully_correct": 153,
+   "docs_fully_correct_ci95": [
+    0.4537,
+    0.5661
+   ],
+   "docs_to_heavy_model": 0,
+   "share_to_heavy_model": 0.0,
+   "heavy_model_failed": 0,
+   "per_1000_docs": {
+    "cost_usd_actual": 0.0,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "cost_usd_if_claude-haiku-5-5_prices": 0.0
+   },
+   "_timing": {
+    "latency_ms_p50": 471.1,
+    "latency_ms_p95": 851.3,
+    "compute_seconds_per_1000_docs": 506.3
+   }
+  }
+ },
+ "components": {
+  "linking_kb_only": {
+   "acc_at_1": 0.9614,
+   "acc_at_1_ci95": [
+    0.947,
+    0.972
+   ],
+   "linkable_mentions": 932,
+   "nil_mentions": 213,
+   "nil_correct": 1.0,
+   "linked_to_wrong_item": 21,
+   "linkable_left_nil": 15,
+   "nil_linked_to_an_item": 0,
+   "acc_at_1_by_language": {
+    "en": 0.9741,
+    "it": 0.9657,
+    "pl": 0.9219,
+    "ru": 0.9708,
+    "uk": 0.9751
+   },
+   "errors_sample": [
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "WHO",
+     "gold": "Q7817",
+     "pred": null
+    },
+    {
+     "text": "Брюсселе",
+     "gold": "Q239",
+     "pred": "Q9005"
+    },
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "Миколаєві",
+     "gold": "Q41572",
+     "pred": "Q58475"
+    },
+    {
+     "text": "Mikołajowie",
+     "gold": "Q41572",
+     "pred": "Q58475"
+    },
+    {
+     "text": "WHO",
+     "gold": "Q7817",
+     "pred": null
+    },
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "UN",
+     "gold": "Q1065",
+     "pred": "Q458"
+    },
+    {
+     "text": "MFW",
+     "gold": "Q7804",
+     "pred": null
+    },
+    {
+     "text": "WHO",
+     "gold": "Q7817",
+     "pred": null
+    },
+    {
+     "text": "Николаеве",
+     "gold": "Q41572",
+     "pred": "Q58475"
+    },
+    {
+     "text": "ONU",
+     "gold": "Q1065",
+     "pred": "Q85300"
+    }
+   ]
+  },
+  "linking_with_dev_aliases": {
+   "acc_at_1": 0.9989,
+   "acc_at_1_ci95": [
+    0.9939,
+    0.9998
+   ],
+   "linkable_mentions": 932,
+   "nil_mentions": 213,
+   "nil_correct": 1.0,
+   "linked_to_wrong_item": 1,
+   "linkable_left_nil": 0,
+   "nil_linked_to_an_item": 0,
+   "acc_at_1_by_language": {
+    "en": 0.9948,
+    "it": 1.0,
+    "pl": 1.0,
+    "ru": 1.0,
+    "uk": 1.0
+   },
+   "errors_sample": [
+    {
+     "text": "Brussels",
+     "gold": "Q239",
+     "pred": "Q9005"
+    }
+   ],
+   "aliases": 62
+  },
+  "resolution": {
+   "pairwise_precision": 0.9458,
+   "pairwise_recall": 0.998,
+   "pairwise_f1": 0.9712,
+   "b3_precision": 0.9694,
+   "b3_recall": 0.9955,
+   "b3_f1": 0.9823,
+   "mentions": 1145,
+   "gold_entities": 56,
+   "predicted_entities": 56,
+   "blocking": {
+    "nil_mentions": 213,
+    "pairs_scored": 1965,
+    "all_pairs": 22578
+   },
+   "nil_only": {
+    "pairwise_precision": 0.6277,
+    "pairwise_recall": 0.9876,
+    "pairwise_f1": 0.7675,
+    "b3_precision": 0.8357,
+    "b3_recall": 0.9844,
+    "b3_f1": 0.9039,
+    "mentions": 213,
+    "gold_entities": 14,
+    "predicted_entities": 13
+   }
+  },
+  "resolution_kb_only_links": {
+   "pairwise_precision": 0.9385,
+   "pairwise_recall": 0.9527,
+   "pairwise_f1": 0.9455,
+   "b3_precision": 0.966,
+   "b3_recall": 0.9528,
+   "b3_f1": 0.9594,
+   "mentions": 1145,
+   "gold_entities": 56,
+   "predicted_entities": 61,
+   "blocking": {
+    "nil_mentions": 228,
+    "pairs_scored": 2020,
+    "all_pairs": 25878
+   },
+   "nil_only": {
+    "pairwise_precision": 0.6277,
+    "pairwise_recall": 0.9876,
+    "pairwise_f1": 0.7675,
+    "b3_precision": 0.8357,
+    "b3_recall": 0.9844,
+    "b3_f1": 0.9039,
+    "mentions": 213,
+    "gold_entities": 14,
+    "predicted_entities": 13
+   }
+  },
+  "dedup": {
+   "precision": 0.7308,
+   "recall": 1.0,
+   "f1": 0.8444,
+   "duplicates": 19,
+   "tp": 19,
+   "fp": 7,
+   "fn": 0,
+   "threshold": 0.975
+  },
+  "router": {
+   "threshold": 0.77,
+   "docs_cheap_path_wrong": 147,
+   "routed": 158,
+   "recall_of_wrong_docs": 0.8231,
+   "precision": 0.7658,
+   "auc": 0.9032,
+   "routed_docs_the_model_ran_on": 14,
+   "of_those_wrong_on_the_cheap_path_the_model_got_fully_right": 0
+  },
+  "llm": {
+   "model": "qwen2.5:1.5b",
+   "calls_documents": 40,
+   "first_answer_valid": 30,
+   "valid_after_a_retry": 10,
+   "failed_no_answer": 0,
+   "model_seconds_total": 2740.3
+  }
+ },
+ "llm_sample": {
+  "docs": 40,
+  "per_language": 8,
+  "how": "first N documents of each language in the seeded split order",
+  "systems": {
+   "cheap": {
+    "ner": {
+     "precision": 0.9504,
+     "recall": 0.9371,
+     "f1": 0.9437,
+     "tp": 134,
+     "predicted": 141,
+     "gold": 143
+    },
+    "ner_f1_by_language": {
+     "uk": 1.0,
+     "ru": 1.0,
+     "en": 0.8571,
+     "it": 0.9455,
+     "pl": 0.9206
+    },
+    "ner_f1_by_type": {
+     "Person": 1.0,
+     "Org": 0.929,
+     "Location": 0.9773,
+     "Event": 0.8
+    },
+    "relations": {
+     "precision": 0.873,
+     "recall": 0.8209,
+     "f1": 0.8462,
+     "tp": 55,
+     "predicted": 63,
+     "gold": 67
+    },
+    "relations_f1_by_language": {
+     "uk": 0.8889,
+     "ru": 0.9231,
+     "en": 0.6667,
+     "it": 0.96,
+     "pl": 0.7857
+    },
+    "narrative": {
+     "accuracy": 0.875,
+     "ci95": [
+      0.7389,
+      0.9454
+     ],
+     "recall_on_docs_with_narrative": 0.6667,
+     "false_alarms_on_docs_without": 1,
+     "docs": 40,
+     "docs_with_narrative": 12
+    },
+    "docs_fully_correct": 25,
+    "docs_fully_correct_ci95": [
+     0.4703,
+     0.7578
+    ],
+    "docs_to_heavy_model": 0,
+    "share_to_heavy_model": 0.0,
+    "heavy_model_failed": 0,
+    "per_1000_docs": {
+     "cost_usd_actual": 0.0,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd_if_claude-haiku-5-5_prices": 0.0
+    },
+    "_timing": {
+     "latency_ms_p50": 470.33,
+     "latency_ms_p95": 785.45,
+     "compute_seconds_per_1000_docs": 502.6
+    }
+   },
+   "llm": {
+    "ner": {
+     "precision": 0.9565,
+     "recall": 0.9231,
+     "f1": 0.9395,
+     "tp": 132,
+     "predicted": 138,
+     "gold": 143
+    },
+    "ner_f1_by_language": {
+     "uk": 0.9831,
+     "ru": 1.0,
+     "en": 0.8571,
+     "it": 0.9615,
+     "pl": 0.9032
+    },
+    "ner_f1_by_type": {
+     "Person": 1.0,
+     "Org": 0.9342,
+     "Location": 0.9425,
+     "Event": 0.875
+    },
+    "relations": {
+     "precision": 0.4634,
+     "recall": 0.2836,
+     "f1": 0.3519,
+     "tp": 19,
+     "predicted": 41,
+     "gold": 67
+    },
+    "relations_f1_by_language": {
+     "uk": 0.25,
+     "ru": 0.5,
+     "en": 0.2,
+     "it": 0.4211,
+     "pl": 0.4
+    },
+    "narrative": {
+     "accuracy": 0.75,
+     "ci95": [
+      0.5981,
+      0.8581
+     ],
+     "recall_on_docs_with_narrative": 0.1667,
+     "false_alarms_on_docs_without": 0,
+     "docs": 40,
+     "docs_with_narrative": 12
+    },
+    "docs_fully_correct": 4,
+    "docs_fully_correct_ci95": [
+     0.0396,
+     0.2305
+    ],
+    "docs_to_heavy_model": 40,
+    "share_to_heavy_model": 1.0,
+    "heavy_model_failed": 0,
+    "per_1000_docs": {
+     "cost_usd_actual": 0.0,
+     "tokens_in": 588750,
+     "tokens_out": 184850,
+     "cost_usd_if_claude-haiku-5-5_prices": 0.1513
+    },
+    "_timing": {
+     "latency_ms_p50": 50193.15,
+     "latency_ms_p95": 149809.92,
+     "compute_seconds_per_1000_docs": 68507.4
+    }
+   },
+   "oracle": {
+    "ner": {
+     "precision": 0.9635,
+     "recall": 0.9231,
+     "f1": 0.9429,
+     "tp": 132,
+     "predicted": 137,
+     "gold": 143
+    },
+    "ner_f1_by_language": {
+     "uk": 1.0,
+     "ru": 1.0,
+     "en": 0.8571,
+     "it": 0.9615,
+     "pl": 0.9032
+    },
+    "ner_f1_by_type": {
+     "Person": 1.0,
+     "Org": 0.9342,
+     "Location": 0.9535,
+     "Event": 0.875
+    },
+    "relations": {
+     "precision": 0.8333,
+     "recall": 0.6716,
+     "f1": 0.7438,
+     "tp": 45,
+     "predicted": 54,
+     "gold": 67
+    },
+    "relations_f1_by_language": {
+     "uk": 0.8,
+     "ru": 0.8333,
+     "en": 0.4545,
+     "it": 0.8696,
+     "pl": 0.7407
+    },
+    "narrative": {
+     "accuracy": 0.825,
+     "ci95": [
+      0.6805,
+      0.9125
+     ],
+     "recall_on_docs_with_narrative": 0.5,
+     "false_alarms_on_docs_without": 1,
+     "docs": 40,
+     "docs_with_narrative": 12
+    },
+    "docs_fully_correct": 25,
+    "docs_fully_correct_ci95": [
+     0.4703,
+     0.7578
+    ],
+    "docs_to_heavy_model": 15,
+    "share_to_heavy_model": 0.375,
+    "heavy_model_failed": 0,
+    "per_1000_docs": {
+     "cost_usd_actual": 0.0,
+     "tokens_in": 251525,
+     "tokens_out": 84825,
+     "cost_usd_if_claude-haiku-5-5_prices": 0.0676
+    },
+    "_timing": {
+     "latency_ms_p50": 558.8,
+     "latency_ms_p95": 150583.99,
+     "compute_seconds_per_1000_docs": 34080.1
+    }
+   },
+   "routed": {
+    "ner": {
+     "precision": 0.9574,
+     "recall": 0.9441,
+     "f1": 0.9507,
+     "tp": 135,
+     "predicted": 141,
+     "gold": 143
+    },
+    "ner_f1_by_language": {
+     "uk": 1.0,
+     "ru": 1.0,
+     "en": 0.8571,
+     "it": 0.9818,
+     "pl": 0.9206
+    },
+    "ner_f1_by_type": {
+     "Person": 1.0,
+     "Org": 0.9351,
+     "Location": 0.9773,
+     "Event": 0.875
+    },
+    "relations": {
+     "precision": 0.7414,
+     "recall": 0.6418,
+     "f1": 0.688,
+     "tp": 43,
+     "predicted": 58,
+     "gold": 67
+    },
+    "relations_f1_by_language": {
+     "uk": 0.64,
+     "ru": 0.9231,
+     "en": 0.4545,
+     "it": 0.88,
+     "pl": 0.5185
+    },
+    "narrative": {
+     "accuracy": 0.8,
+     "ci95": [
+      0.6524,
+      0.895
+     ],
+     "recall_on_docs_with_narrative": 0.4167,
+     "false_alarms_on_docs_without": 1,
+     "docs": 40,
+     "docs_with_narrative": 12
+    },
+    "docs_fully_correct": 22,
+    "docs_fully_correct_ci95": [
+     0.3983,
+     0.6929
+    ],
+    "docs_to_heavy_model": 14,
+    "share_to_heavy_model": 0.35,
+    "heavy_model_failed": 0,
+    "per_1000_docs": {
+     "cost_usd_actual": 0.0,
+     "tokens_in": 223100,
+     "tokens_out": 76900,
+     "cost_usd_if_claude-haiku-5-5_prices": 0.0607
+    },
+    "_timing": {
+     "latency_ms_p50": 545.35,
+     "latency_ms_p95": 92375.02,
+     "compute_seconds_per_1000_docs": 25537.5
+    }
+   }
+  }
+ }
+}
