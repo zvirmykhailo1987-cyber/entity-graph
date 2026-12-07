@@ -1,5 +1,11 @@
 # entity-graph
 
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
+**Live demo:** https://entity-graph.159.195.219.73.sslip.io/docs — the API with its interactive docs, on a small shared server
+(`/query` on the worker, the language model off, one worker process). Anything posted there is public, and the graph is emptied
+every night at 04:05 CET. Up to 5 requests at once per visitor, then 1 a second.
+
 **Short posts in Ukrainian, Russian, English, Italian and Polish go in. A knowledge graph comes out, and every edge in it says which
 post and which sentence it was read from.** `entity-graph` finds people, organisations, places and events, and the relations
 between them. It decides which spellings name the same thing (Київ, Киев, Kyiv, Kijów), links what it can to Wikidata and keeps the rest as

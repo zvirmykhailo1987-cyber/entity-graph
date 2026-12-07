@@ -62,5 +62,18 @@ YAML
 cd "$D/app"
 NEO4J_PASSWORD=$(cat "$D/neo4j.pw") ENTITYGRAPH_LLM_ENABLED=0 \
   ENTITYGRAPH_QUERY_ON=worker docker compose -p entity-graph-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
+# Anyone can post to the demo, so the graph and Redis are emptied every night (the schema stays). This project's own
+# cron file; the shared demo-reset.sh of the other demos is not touched.
+cat > "$D/reset.sh" <<'RESET'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "-- $(date '+%F %T') entity-graph demo reset"
+docker exec entity-graph-demo-neo4j-1 cypher-shell -u neo4j -p "$(cat /data/apps/entity-graph/neo4j.pw)" \
+  "MATCH (n) CALL { WITH n DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
+docker exec entity-graph-demo-redis-1 redis-cli FLUSHALL
+RESET
+chmod 700 "$D/reset.sh"
+printf '5 4 * * * root %s >> /var/log/entity-graph-demo-reset.log 2>&1\n' "$D/reset.sh" > /etc/cron.d/entity-graph-demo-reset
+chmod 644 /etc/cron.d/entity-graph-demo-reset
 echo "deployed entity-graph:$SHA"
 REMOTE
