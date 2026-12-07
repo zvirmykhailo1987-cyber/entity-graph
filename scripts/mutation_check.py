@@ -77,6 +77,8 @@ MUTANTS = [
     ("api.py", "    except CeleryTimeout as e:", "    except ZeroDivisionError as e:",
      "tests/test_hardening.py::test_query_on_worker_answers_503_when_it_cannot",
      "a busy worker would be reported as a broken backing service"),
+    ("worker.py", "    with _BUILD:\n", "    if True:\n", "tests/test_hardening.py::test_the_warm_up_and_the_first_task_build_one_pipeline",
+     "the warm-up and the first post would each load the models, twice the memory"),
 ]
 
 

@@ -355,3 +355,27 @@ def test_behind_a_proxy_each_visitor_has_a_bucket_of_their_own(client, monkeypat
     monkeypatch.setattr(api, "TRUST_PROXY", False)
     c.get("/documents/x", headers={"X-Forwarded-For": "198.51.100.9"})  # not behind a proxy: the header is ignored
     assert seen == ["entitygraph:rl:203.0.113.7", "entitygraph:rl:198.51.100.9", "entitygraph:rl:testclient"]
+
+
+def test_the_warm_up_and_the_first_task_build_one_pipeline(monkeypatch):
+    import threading as th
+
+    import entitygraph.pipeline as pl
+    import entitygraph.worker as worker
+
+    built = []
+
+    class Slow:
+        def __init__(self, *a, **k):
+            built.append(1)
+            th.Event().wait(0.2)  # long enough for the other thread to arrive while this one builds
+
+    monkeypatch.setattr(worker, "_PIPELINE", None)
+    monkeypatch.setattr(pl, "Pipeline", Slow)
+    monkeypatch.setattr("entitygraph.graph.Neo4jStore", lambda: None)
+    ts = [th.Thread(target=worker.pipeline) for _ in range(2)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert built == [1]

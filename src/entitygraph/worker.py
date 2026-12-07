@@ -10,7 +10,9 @@ per worker process; the worker exposes Prometheus metrics on its own port.
 
 from __future__ import annotations
 
+import contextlib
 import os
+import threading
 import time
 from typing import Any
 
@@ -31,16 +33,25 @@ app.conf.update(task_acks_late=True, task_reject_on_worker_lost=True, worker_pre
                 result_backend_transport_options={"visibility_timeout": int(os.environ.get("ENTITYGRAPH_VISIBILITY_TIMEOUT", "900"))})
 
 _PIPELINE: Any = None
+_BUILD = threading.Lock()  # the warm-up thread and the first task must not load the models twice (memory ceiling)
 
 
 def pipeline() -> Any:
     global _PIPELINE
-    if _PIPELINE is None:
-        from entitygraph.graph import Neo4jStore
-        from entitygraph.pipeline import Pipeline, env_mode
+    with _BUILD:
+        if _PIPELINE is None:
+            from entitygraph.graph import Neo4jStore
+            from entitygraph.pipeline import Pipeline, env_mode
 
-        _PIPELINE = Pipeline(Neo4jStore(), redis_url=REDIS_URL, mode=env_mode())
-    return _PIPELINE
+            _PIPELINE = Pipeline(Neo4jStore(), redis_url=REDIS_URL, mode=env_mode())
+        return _PIPELINE
+
+
+def _warm_up() -> None:
+    """Load the models when the worker process starts, not on the first post (about 25 s on a small server)."""
+    # Neo4j or Redis not reachable yet: the first task builds the pipeline and retries as usual
+    with contextlib.suppress(Exception):
+        pipeline().ner.predict(["warm up"])
 
 
 @worker_process_init.connect
@@ -50,6 +61,8 @@ def _start_exporter(**_: Any) -> None:
         from prometheus_client import start_http_server
 
         start_http_server(port)
+    if os.environ.get("ENTITYGRAPH_WORKER_WARM_UP", "1") == "1":
+        threading.Thread(target=_warm_up, daemon=True).start()
 
 
 class TransientError(RuntimeError):

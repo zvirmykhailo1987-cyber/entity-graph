@@ -222,7 +222,7 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
   so a retry changes nothing. Prometheus counters and histograms on the API and the worker. Model calls go through a token bucket and
   a semaphore, with retries and backoff.
 * **Failure handling.** `/healthz` is liveness; `/readyz` is Redis, Neo4j and the query models, and the compose healthcheck waits
-  on it, so `docker compose up --wait` returns when a query is fast. The API loads its models in the background at start (none with `ENTITYGRAPH_QUERY_ON=worker`). Redis or
+  on it, so `docker compose up --wait` returns when a query is fast. The API loads its models in the background at start (none with `ENTITYGRAPH_QUERY_ON=worker`). The worker loads its models when it starts, not on the first post. Redis or
   Neo4j down gives 503 with `Retry-After`. Inside a task, a dependency that is down (Neo4j, Redis, a timeout) is retried with backoff
   and the connections are rebuilt; any other error fails the post for good and is counted by type. A worker killed mid-post loses
   nothing: the task is acknowledged only when done, and Redis hands it out again after `ENTITYGRAPH_VISIBILITY_TIMEOUT` (900 s by
@@ -231,14 +231,14 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
 
 ## Tested
 
-* 88 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
+* 89 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
   cassettes, replay-only, write-once cassettes), linking, resolution and its metrics, the graph twice over (idempotent), GraphRAG
   citations and answers in five languages, the three ways to combine the model, language detection, input cleaning (blank and control
   characters, NFC, prompt-injection text kept as text), readiness, 503 with `Retry-After` when Redis or Neo4j is down, which worker
   errors are retried, the API with a fake Redis (idempotency, broker down, rate limit), `/query` on the worker (503 when the workers
 are busy, the broker is down or the graph fails there; no model in the API), the rate limit behind a proxy (a forged
-`X-Forwarded-For` entry is ignored). Ruff clean.
-* **24 injected bugs, 24 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
+`X-Forwarded-For` entry is ignored), one model load when the worker's warm-up and its first post arrive together. Ruff clean.
+* **25 injected bugs, 25 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
   that test fails.
 * **On this machine, 2026-12-04:** on empty Redis and Neo4j volumes, `docker compose up --wait` brought every service up healthy
   and `scripts/e2e_check.py` passed (`E2E OK`) in 9 minutes on a CPU shared with other projects: the post queued, processed by the
