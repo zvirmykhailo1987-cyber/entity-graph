@@ -32,8 +32,11 @@ services:
     ports: !reset []
     networks: [default, coolify]
     mem_limit: 512m
+    # The API is also on the shared coolify network, where the short name "redis" is Coolify's own Redis: name this
+    # project's containers in full, so that the API can never reach a neighbour's service by its short name.
     environment: {ENTITYGRAPH_RATE_PER_S: "1", ENTITYGRAPH_RATE_BURST: "5", ENTITYGRAPH_QUERY_ON: worker,
-                  ENTITYGRAPH_TRUST_PROXY: "1"}
+                  ENTITYGRAPH_TRUST_PROXY: "1", REDIS_URL: "redis://entity-graph-demo-redis-1:6379/0",
+                  NEO4J_URI: "bolt://entity-graph-demo-neo4j-1:7687"}
     labels:
       traefik.enable: "true"
       traefik.docker.network: coolify
