@@ -79,6 +79,8 @@ MUTANTS = [
      "a busy worker would be reported as a broken backing service"),
     ("worker.py", "    with _BUILD:\n", "    if True:\n", "tests/test_hardening.py::test_the_warm_up_and_the_first_task_build_one_pipeline",
      "the warm-up and the first post would each load the models, twice the memory"),
+    ("worker.py", "retry_jitter=False", "retry_jitter=True", "tests/test_hardening.py::test_a_post_outlasts_a_neo4j_restart",
+     "the retries of a post could all fall within seconds and give up while Neo4j restarts"),
 ]
 
 

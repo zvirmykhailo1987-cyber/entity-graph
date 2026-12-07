@@ -53,7 +53,7 @@ jobs:
           ENTITYGRAPH_QUERY_ON: worker             # as on the demo server: /query on the worker, no model in the API
         run: |
           docker compose up -d --build --wait
-          python scripts/e2e_check.py
-          python scripts/simulate.py --docs 15 --visibility 150
+          python scripts/e2e_check.py || { docker compose logs worker api | tail -200; exit 1; }
+          python scripts/simulate.py --docs 15 --visibility 150 || { docker compose logs worker | grep -vE "succeeded in|received$" | tail -300; exit 1; }
           docker compose logs worker | tail -50
           docker compose down -v

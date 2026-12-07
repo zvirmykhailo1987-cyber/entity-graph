@@ -379,3 +379,17 @@ def test_the_warm_up_and_the_first_task_build_one_pipeline(monkeypatch):
     for t in ts:
         t.join()
     assert built == [1]
+
+
+def test_a_post_outlasts_a_neo4j_restart():
+    """The retries of a post must span a dependency restart (Neo4j takes 20-40 s), not just their count."""
+    from celery.utils.time import get_exponential_backoff_interval
+
+    import entitygraph.worker as worker
+
+    t = worker.process_document
+    def schedule() -> int:  # one draw of the whole retry schedule, in seconds
+        return sum(get_exponential_backoff_interval(t.retry_backoff, n, t.retry_backoff_max, t.retry_jitter)
+                   for n in range(t.max_retries))
+
+    assert min(schedule() for _ in range(200)) >= 300  # the shortest of many draws, so jitter cannot hide

@@ -80,8 +80,15 @@ def _transient(e: Exception) -> bool:
                       | ConnectionError | TimeoutError)
 
 
+# Retries wait 2, 4, 8 ... 120 s, about 6 minutes in all: longer than a Neo4j or Redis restart. No jitter: Celery's
+# jitter draws each wait from 0 up to the step, so six retries could all land within seconds and give up on a post
+# while Neo4j was still starting (seen once in about seventy posts sent while Neo4j was stopped). One worker process
+# by default, so there is no herd for jitter to spread.
+RETRY_BACKOFF_S, RETRY_BACKOFF_MAX_S, MAX_RETRIES = 2, 120, 8
+
+
 @app.task(bind=True, name="entitygraph.process_document", autoretry_for=(TransientError, ConnectionError, OSError),
-          retry_backoff=2, retry_backoff_max=120, retry_jitter=True, max_retries=6)
+          retry_backoff=RETRY_BACKOFF_S, retry_backoff_max=RETRY_BACKOFF_MAX_S, retry_jitter=False, max_retries=MAX_RETRIES)
 def process_document(self: Any, doc: dict[str, Any]) -> dict[str, Any]:
     if self.request.retries:
         M.TASK_RETRIES.inc()

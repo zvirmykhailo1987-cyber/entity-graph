@@ -231,14 +231,14 @@ question ─► same NER and linker ─► walk 1–2 hops ─► answer made on
 
 ## Tested
 
-* 89 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
+* 90 tests: transliteration, synthetic data, the model client against a fake Ollama (retry with the list of problems, backoff, salvage,
   cassettes, replay-only, write-once cassettes), linking, resolution and its metrics, the graph twice over (idempotent), GraphRAG
   citations and answers in five languages, the three ways to combine the model, language detection, input cleaning (blank and control
   characters, NFC, prompt-injection text kept as text), readiness, 503 with `Retry-After` when Redis or Neo4j is down, which worker
   errors are retried, the API with a fake Redis (idempotency, broker down, rate limit), `/query` on the worker (503 when the workers
 are busy, the broker is down or the graph fails there; no model in the API), the rate limit behind a proxy (a forged
-`X-Forwarded-For` entry is ignored), one model load when the worker's warm-up and its first post arrive together. Ruff clean.
-* **25 injected bugs, 25 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
+`X-Forwarded-For` entry is ignored), one model load when the worker's warm-up and its first post arrive together, a retry schedule for posts that outlasts a Neo4j restart. Ruff clean.
+* **26 injected bugs, 26 caught** (`scripts/mutation_check.py`). Each bug names the test that must fail, and counts as caught only if
   that test fails.
 * **On this machine, 2026-12-04:** on empty Redis and Neo4j volumes, `docker compose up --wait` brought every service up healthy
   and `scripts/e2e_check.py` passed (`E2E OK`) in 9 minutes on a CPU shared with other projects: the post queued, processed by the
@@ -265,6 +265,10 @@ are busy, the broker is down or the graph fails there; no model in the API), the
   `Exception` handler in Starlette answers and then raises again; the handlers are now per exception class, and the test runs with
   server exceptions raised), and the simulator itself ignored 429 on status polls. A worker kill that lands after the post is already
   finished proves nothing; the scenario now refuses to count it and retries with a longer post.
+  Later, CI failed the Neo4j scenario in two of six runs: one post of three ended `FAILURE`. Stopping Neo4j while
+  posts were mid-write reproduced it locally once in 72 posts: Celery's full jitter draws each retry wait from zero up to its
+  step, so all six retries could fall within seconds, before Neo4j was back. Retries now wait 2, 4, 8 ... 120 s with no jitter
+  (8 retries, about 6 minutes), and a test checks the shortest possible schedule.
 * **The same seven scenarios in the small-server configuration** (`ENTITYGRAPH_QUERY_ON=worker`, hard memory ceilings, Neo4j heap
   256 MB; [`evals/results/simulation-small-server.json`](evals/results/simulation-small-server.json)) all passed with no container
   killed for memory. Peak resident memory: worker 2856 MB (ceiling 3072), API 139 MB (512), Neo4j 529 MB (768), Redis 12 MB (128),
